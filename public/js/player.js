@@ -12,6 +12,7 @@
   var stopCountdown = null;
   var sending = false;
   var joining = false;
+  var editingAvatar = false;
 
   var urlPin = (new URLSearchParams(location.search).get('pin') || '').replace(/\D/g, '');
 
@@ -43,18 +44,23 @@
   }
 
   function showName(pin, title, err) {
-    screen.innerHTML = '<div class="center"><p class="pill">' + esc(title) + '</p>' +
-      '<form class="join-card" id="f-name"><input class="input" id="nick" maxlength="20" autocomplete="off" placeholder="Seu apelido">' +
-      '<button class="btn gold">Pronto, vamos lá!</button><p class="err" id="err" style="color:#ffd0c8">' + esc(err || '') + '</p></form></div>';
-    $('#nick').focus();
+    var chosen = Avatar.saved();
+    screen.innerHTML = '<div class="center" style="justify-content:flex-start;padding-top:8px"><p class="pill">' + esc(title) + '</p>' +
+      '<p class="msg-big" style="font-size:22px;margin:0">Escolha seu personagem</p><div id="av-box" class="join-card"></div>' +
+      '<form class="join-card" id="f-name"><input class="input" id="nick" maxlength="20" autocomplete="off" placeholder="Seu apelido" value="' + esc(localStorage.getItem('mq-nick') || '') + '">' +
+      '<button class="btn gold">Pronto, vamos lá!</button><p class="err" id="err" style="color:#ffd0c8">' + esc(err || '') + '</p></form>' +
+      '<p class="credit">Personagens “Adventurer” de Lisa Wischofsky (CC BY 4.0), via DiceBear</p></div>';
+    Avatar.editor($('#av-box'), chosen, function (a) { chosen = a; });
     $('#f-name').addEventListener('submit', function (e) {
       e.preventDefault();
       if (joining) return;
       var name = $('#nick').value.trim();
-      if (!name) { $('#err').textContent = 'Digite um apelido.'; return; }
+      if (!name) { $('#err').textContent = 'Digite um apelido.'; $('#nick').focus(); return; }
       joining = true;
       Sound.ensure();
-      socket.emit('player:join', { pin: pin, name: name }, function (res) {
+      if (chosen) Avatar.save(chosen);
+      localStorage.setItem('mq-nick', name);
+      socket.emit('player:join', { pin: pin, name: name, avatar: chosen }, function (res) {
         joining = false;
         if (res.error) { $('#err').textContent = res.error; return; }
         saveSession({ pin: pin, playerId: res.playerId, secret: res.secret });
@@ -100,8 +106,7 @@
   socket.on('p:state', function (s) {
     S = s;
     $('#bar').hidden = false;
-    $('#me').textContent = s.name;
-    $('#score').textContent = fmt(s.score);
+    $('#me').innerHTML = Avatar.img(s.avatar, 'av-sm') + '<span>' + esc(s.name) + '</span>';    $('#score').textContent = fmt(s.score);
     var key = s.state + ':' + s.index + ':' + (s.answered ? 1 : 0);
     if (key === shownKey) return;
     shownKey = key;
@@ -111,13 +116,31 @@
   });
 
   function renderLobby() {
-    screen.innerHTML = '<div class="center"><p class="msg-big">Você está dentro! 🎉</p><p class="msg">Procure seu nome no telão.<br>O jogo vai começar em instantes.</p>' +
-      '<p class="pill">' + esc(S.title) + '</p><button class="btn light sm" id="leave" style="margin-top:30px">Sair do jogo</button></div>';
+    editingAvatar = false;
+    screen.innerHTML = '<div class="center">' + Avatar.img(S.avatar, 'av-xl') + '<p class="msg-big">Você está dentro! 🎉</p><p class="msg">Procure seu nome no telão.<br>O jogo vai começar em instantes.</p>' +
+      '<p class="pill">' + esc(S.title) + '</p><button class="btn light" id="edit-av">✏️ Trocar personagem</button>' +
+      '<button class="btn light sm" id="leave" style="margin-top:20px">Sair do jogo</button></div>';
+    $('#edit-av').addEventListener('click', editAvatarInLobby);
     $('#leave').addEventListener('click', function () {
       if (!confirm('Sair deste jogo?')) return;
       socket.emit('player:leave');
       saveSession(null);
       showPin();
+    });
+  }
+
+  function editAvatarInLobby() {
+    editingAvatar = true;
+    var chosen = S.avatar;
+    screen.innerHTML = '<div class="center" style="justify-content:flex-start;padding-top:8px"><p class="msg-big" style="font-size:22px;margin:0">Trocar personagem</p>' +
+      '<div id="av-box" class="join-card"></div><div class="join-card"><button class="btn gold" id="av-ok">Pronto</button></div></div>';
+    Avatar.editor($('#av-box'), chosen, function (a) { chosen = a; });
+    $('#av-ok').addEventListener('click', function () {
+      Avatar.save(chosen);
+      socket.emit('player:avatar', chosen, function (res) {
+        if (res && res.error) U.toast(res.error, true);
+        if (S && S.state === 'lobby') { shownKey = 'lobby:-1:0'; S.avatar = chosen; renderLobby(); }
+      });
     });
   }
 
@@ -194,24 +217,24 @@
       });
       $('#send').addEventListener('click', function () { send(Number(range.value)); });
     } else if (q.type === 'puzzle') {
-      var order = q.items.slice();
-      var draw = function () {
-        $('#plist').innerHTML = order.map(function (it, i) {
-          return '<li><span class="num">' + (i + 1) + '</span><span class="t">' + esc(it.text) + '</span>' +
-            '<button data-m="' + i + ':-1"' + (i === 0 ? ' disabled' : '') + '>▲</button><button data-m="' + i + ':1"' + (i === order.length - 1 ? ' disabled' : '') + '>▼</button></li>';
-        }).join('');
-      };
-      screen.innerHTML = head + '<ol class="puzzle" id="plist"></ol><button class="btn gold lg" id="send" style="margin-top:14px">Enviar ordem</button>';
-      draw();
-      $('#plist').addEventListener('click', function (e) {
-        var b = e.target.closest('[data-m]');
-        if (!b || b.disabled) return;
-        var m = b.dataset.m.split(':').map(Number);
-        var j = m[0] + m[1];
-        var tmp = order[m[0]]; order[m[0]] = order[j]; order[j] = tmp;
-        draw();
+      screen.innerHTML = head + '<p class="drag-hint">☝️ Segure e arraste para colocar na ordem</p><ol class="puzzle" id="plist">' +
+        q.items.map(function (it, i) {
+          return '<li data-id="' + it.id + '" class="c' + i + '"><span class="num"></span><span class="t">' + esc(it.text) + '</span><span class="grip">⠿</span></li>';
+        }).join('') + '</ol><button class="btn gold lg" id="send" style="margin-top:14px">Enviar ordem</button>';
+      var list = $('#plist');
+      var renumber = function () { $$('.num', list).forEach(function (n, i) { n.textContent = i + 1; }); };
+      renumber();
+      new Sortable(list, {
+        animation: 180,
+        ghostClass: 'drag-ghost',
+        chosenClass: 'drag-chosen',
+        forceFallback: true, // mesmo comportamento no celular e no computador
+        fallbackTolerance: 3,
+        onSort: renumber
       });
-      $('#send').addEventListener('click', function () { send(order.map(function (it) { return it.id; })); });
+      $('#send').addEventListener('click', function () {
+        send($$('li', list).map(function (li) { return Number(li.dataset.id); }));
+      });
     }
     timerBar();
   }
@@ -253,7 +276,7 @@
     var f = S.final;
     var big = f.rank === 1 ? '🏆 Campeão!' : f.rank <= 3 ? '🥇 Você está no pódio!' : 'Fim de jogo!';
     if (f.rank <= 3) setTimeout(function () { U.confetti(5000); Sound.fanfare(); }, 2600);
-    screen.innerHTML = '<div class="center"><p class="msg-big">' + big + '</p>' +
+    screen.innerHTML = '<div class="center">' + Avatar.img(S.avatar, 'av-xl') + '<p class="msg-big">' + big + '</p>' +
       '<p class="msg">Você terminou em <b>' + ordinal(f.rank) + '</b> de ' + f.players + ' com <b>' + fmt(S.score) + '</b> pontos e ' + f.correct + ' acerto' + (f.correct === 1 ? '' : 's') + '.</p>' +
       '<button class="btn gold" id="again" style="margin-top:20px">Entrar em outro jogo</button></div>';
     $('#again').addEventListener('click', function () { saveSession(null); showPin(); });

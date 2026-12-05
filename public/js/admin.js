@@ -248,20 +248,44 @@
   }
 
   function renderSide() {
-    var html = '<div class="sec-title" style="margin-top:0">Perguntas</div>';
+    var html = '<div class="sec-title" style="margin-top:0">Perguntas <small class="muted" style="text-transform:none;font-weight:600">· arraste para reordenar</small></div><div id="qlist">';
     editing.questions.forEach(function (q, i) {
       var bad = MQ.questionProblems(q).length > 0;
       html += '<div class="qitem' + (i === sel ? ' on' : '') + '" data-act="sel" data-i="' + i + '">' +
-        '<span class="num">' + (i + 1) + '</span><span title="' + esc(MQ.TYPES[q.type].label) + '">' + MQ.TYPES[q.type].icon + '</span>' +
+        '<span class="grip" title="Arraste">⠿</span><span class="num">' + (i + 1) + '</span><span title="' + esc(MQ.TYPES[q.type].label) + '">' + MQ.TYPES[q.type].icon + '</span>' +
         '<span class="t">' + (esc(q.text) || '<i class="muted">Sem texto</i>') + '</span>' + (bad ? '<span class="warn" title="Incompleta">!</span>' : '') + '</div>';
     });
-    html += '<button class="btn sm" style="width:100%;margin-top:6px" data-act="add-menu">＋ Adicionar pergunta</button>';
+    html += '</div><button class="btn sm" style="width:100%;margin-top:6px" data-act="add-menu">＋ Adicionar pergunta</button>';
     if (addMenuOpen) {
       html += '<div class="type-menu" style="margin-top:8px">' + Object.keys(MQ.TYPES).map(function (t) {
         return '<button data-act="add" data-type="' + t + '">' + MQ.TYPES[t].icon + '  ' + MQ.TYPES[t].label + '</button>';
       }).join('') + '</div>';
     }
     $('#ed-side').innerHTML = html;
+    sortable($('#qlist'), function (from, to) {
+      var qs = editing.questions;
+      var selected = qs[sel];
+      qs.splice(to, 0, qs.splice(from, 1)[0]);
+      sel = qs.indexOf(selected);
+      markDirty();
+      renderEditor();
+    });
+  }
+
+  /* Arrastar e soltar (SortableJS). Sempre redesenha a partir dos dados depois de soltar. */
+  function sortable(el, onMove, handle) {
+    if (!el || !window.Sortable) return;
+    Sortable.create(el, {
+      animation: 160,
+      handle: handle,
+      ghostClass: 'drag-ghost',
+      chosenClass: 'drag-chosen',
+      forceFallback: true,
+      fallbackTolerance: 4,
+      onEnd: function (e) {
+        if (e.oldIndex !== e.newIndex) onMove(e.oldIndex, e.newIndex);
+      }
+    });
   }
 
   function renderProblems() {
@@ -322,15 +346,22 @@
         '<p class="muted">O jogador escolhe um número na régua. Acerta quem ficar dentro da margem.</p></div>';
     }
     if (q.type === 'puzzle') {
-      html += '<div class="card"><div class="sec-title" style="margin-top:0">Itens na ordem correta</div><div class="ed-list">' + q.items.map(function (a, i) {
-        return '<div class="row"><b style="width:22px">' + (i + 1) + '.</b><input class="input" data-f="item" data-i="' + i + '" maxlength="80" value="' + esc(a) + '" placeholder="Item ' + (i + 1) + '">' +
-          '<button class="btn ghost icon" data-act="item-up" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+      html += '<div class="card"><div class="sec-title" style="margin-top:0">Itens na ordem correta <small class="muted" style="text-transform:none;font-weight:600">· arraste pelo ⠿ para reordenar</small></div><div class="ed-list" id="items">' + q.items.map(function (a, i) {
+        return '<div class="row"><span class="grip item-grip" title="Arraste">⠿</span><b style="width:22px">' + (i + 1) + '.</b><input class="input" data-f="item" data-i="' + i + '" maxlength="80" value="' + esc(a) + '" placeholder="Item ' + (i + 1) + '">' +
           (q.items.length > 3 ? '<button class="btn ghost icon" data-act="item-rm" data-i="' + i + '">✕</button>' : '') + '</div>';
       }).join('') + '</div>' +
         (q.items.length < 6 ? '<p><button class="btn ghost sm" data-act="item-add">＋ Adicionar item</button></p>' : '') +
         '<p class="muted">No jogo os itens aparecem embaralhados e cada um tem que colocar na ordem.</p></div>';
     }
     $('#ed-main').innerHTML = html;
+    if (q.type === 'puzzle') {
+      sortable($('#items'), function (from, to) {
+        q.items.splice(to, 0, q.items.splice(from, 1)[0]);
+        markDirty();
+        renderMain();
+        renderSide();
+      }, '.item-grip');
+    }
     renderProblems();
   }
 

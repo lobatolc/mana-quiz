@@ -334,3 +334,37 @@ table.tbl { width: 100%; border-collapse: collapse; background: #fff; border-rad
   .answers, .ed-answers { grid-template-columns: 1fr; }
   .ed-meta { grid-template-columns: 1fr; }
 }
+
+/* ---------- Personagens ---------- */
+.av { display: inline-block; flex: none; border-radius: 50%; background: rgba(255, 255, 255, 0.2); object-fit: cover; vertical-align: middle; }
+.av-sm { width: 28px; height: 28px; }
+.av-md { width: 44px; height: 44px; }
+.av-xl { width: 150px; height: 150px; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.85), 0 10px 30px rgba(0, 0, 0, 0.3); }
+.av-podium { width: clamp(70px, 9vw, 120px); height: clamp(70px, 9vw, 120px); margin-bottom: 8px; box-shadow: 0 0 0 5px #fff; }
+.phone #me { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px 4px 4px; }
+.player-chip { display: inline-flex; align-items: center; gap: 10px; padding: 6px 16px 6px 6px; border-radius: 999px; }
+.board-row .av { margin-right: -4px; }
+.av-editor { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.av-stage { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.av-arrow { width: 48px; height: 48px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.18); color: #fff; font-size: 32px; line-height: 1; display: grid; place-items: center; }
+.av-arrow:active { transform: scale(0.92); }
+.av-now { font-size: 15px; opacity: 0.95; min-height: 1.3em; }
+.av-parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.av-part { border: 0; border-radius: 999px; padding: 7px 12px; font-weight: 700; font-size: 14px; background: rgba(255, 255, 255, 0.14); color: #fff; }
+.av-part.on { background: #fff; color: var(--ink); }
+.av-swatches { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.av-swatch { width: 34px; height: 34px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.5); }
+.av-swatch.on { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
+.av-dice { color: #fff; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.4); }
+.credit { font-size: 11px; opacity: 0.6; margin: 4px 0 0; }
+
+/* ---------- Arrastar e soltar ---------- */
+.grip { cursor: grab; color: var(--ink-3); font-size: 18px; line-height: 1; user-select: none; touch-action: none; }
+.drag-ghost { opacity: 0.35; }
+.drag-chosen, .sortable-fallback { box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28) !important; transform: scale(1.02); }
+.sortable-drag { opacity: 0.95 !important; }
+.ed-side .qitem { user-select: none; }
+.ed-list .row { background: #fff; border-radius: 10px; }
+.drag-hint { text-align: center; margin: 0 0 8px; font-weight: 700; opacity: 0.9; }
+.puzzle li { touch-action: none; user-select: none; cursor: grab; padding: 14px 14px; border-left: 8px solid var(--c, var(--brand)); }
+.puzzle li .grip { font-size: 22px; }

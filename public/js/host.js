@@ -166,13 +166,13 @@
       return;
     }
     box.innerHTML = players.slice().reverse().map(function (p) {
-      return '<button class="player-chip' + (p.connected ? '' : ' off') + '" data-id="' + p.id + '" title="Remover">' + esc(p.name) + '</button>';
+      return '<button class="player-chip' + (p.connected ? '' : ' off') + '" data-id="' + p.id + '" data-name="' + esc(p.name) + '" title="Remover">' + Avatar.img(p.avatar, 'av-md') + '<span>' + esc(p.name) + '</span></button>';
     }).join('');
   }
 
   screen.addEventListener('click', function (e) {
     var chip = e.target.closest('.player-chip');
-    if (chip && confirm('Remover “' + chip.textContent + '” do jogo?')) socket.emit('host:kick', chip.dataset.id);
+    if (chip && confirm('Remover “' + chip.dataset.name + '” do jogo?')) socket.emit('host:kick', chip.dataset.id);
   });
 
   /* ---------- Pergunta ---------- */
@@ -285,7 +285,7 @@
     var rows = S.scoreboard.map(function (p, i) {
       var up = p.prevRank - p.rank;
       return '<div class="board-row' + (i === 0 ? ' first' : '') + '" style="animation-delay:' + i * 0.12 + 's"><span class="pos">' + p.rank + '</span>' +
-        '<span class="nm">' + esc(p.name) + '</span>' +
+        Avatar.img(p.avatar, 'av-md') + '<span class="nm">' + esc(p.name) + '</span>' +
         (p.streak >= 3 ? '<span class="streak">🔥 ' + p.streak + '</span>' : '') +
         (up > 0 ? '<span class="move">▲ ' + up + '</span>' : '') +
         '<span>' + fmt(p.score) + '</span></div>';
@@ -299,10 +299,10 @@
     var p = S.podium || [];
     var step = function (pl, n) {
       if (!pl) return '<div class="step p' + n + '" style="visibility:hidden"><div class="block"></div></div>';
-      return '<div class="step p' + n + '"><div class="who">' + esc(pl.name) + '</div><div class="pts">' + fmt(pl.score) + ' pts · ' + pl.correct + ' acertos</div><div class="block">' + n + '</div></div>';
+      return '<div class="step p' + n + '">' + Avatar.img(pl.avatar, 'av-podium') + '<div class="who">' + esc(pl.name) + '</div><div class="pts">' + fmt(pl.score) + ' pts · ' + pl.correct + ' acertos</div><div class="block">' + n + '</div></div>';
     };
     var rest = p.slice(3).map(function (pl) {
-      return '<div class="board-row" style="font-size:18px;padding:8px 16px"><span class="pos">' + pl.rank + '</span><span class="nm">' + esc(pl.name) + '</span><span>' + fmt(pl.score) + '</span></div>';
+      return '<div class="board-row" style="font-size:18px;padding:8px 16px"><span class="pos">' + pl.rank + '</span>' + Avatar.img(pl.avatar, 'av-sm') + '<span class="nm">' + esc(pl.name) + '</span><span>' + fmt(pl.score) + '</span></div>';
     }).join('');
     screen.innerHTML = '<div class="stage-title">🏆 Pódio</div>' +
       '<div class="podium">' + step(p[1], 2) + step(p[0], 1) + step(p[2], 3) + '</div>' +

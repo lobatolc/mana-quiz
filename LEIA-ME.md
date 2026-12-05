@@ -106,3 +106,9 @@ O Render publica a nova versão sozinho.
 | `DATA_DIR`       | `./data` | Pasta onde os quizzes e relatórios ficam  |
 | `MAX_PLAYERS`    | `500`    | Máximo de jogadores por jogo              |
 | `MONGODB_URI`    | (vazio)  | Endereço do MongoDB; vazio = usar arquivos |
+
+## Créditos
+
+- Personagens dos jogadores: estilo **“Adventurer”** de Lisa Wischofsky, licença
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), gerados com [DiceBear](https://www.dicebear.com).
+- Arrastar e soltar: [SortableJS](https://github.com/SortableJS/Sortable) (MIT).

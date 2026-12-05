@@ -8,6 +8,7 @@ const QRCode = require('qrcode');
 const store = require('./lib/store');
 const auth = require('./lib/auth');
 const { GameManager } = require('./lib/game');
+const avatar = require('./lib/avatar');
 const { quizProblems } = require('./public/js/shared.js');
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -20,6 +21,7 @@ const games = new GameManager(io);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '25mb' }));
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+app.get('/vendor/sortable.js', (req, res) => res.sendFile(require.resolve('sortablejs/Sortable.min.js')));
 
 /* ---------- API ---------- */
 
@@ -59,6 +61,15 @@ app.get('/api/reports/:id', requireAdmin, (req, res) => {
   r ? res.json(r) : res.status(404).json({ error: 'Relatório não encontrado.' });
 });
 app.delete('/api/reports/:id', requireAdmin, (req, res) => res.json({ ok: store.deleteReport(req.params.id) }));
+
+/* Personagens: lista de partes editáveis e o desenho (SVG) de um personagem. */
+app.get('/api/avatar/parts', (req, res) => {
+  res.set('Cache-Control', 'public, max-age=3600').json(avatar.partsInfo());
+});
+app.get('/api/avatar.svg', (req, res) => {
+  const a = avatar.sanitize(req.query);
+  res.type('image/svg+xml').set('Cache-Control', 'public, max-age=31536000, immutable').send(avatar.svg(a));
+});
 
 app.get('/api/qr', async (req, res) => {
   try {
@@ -141,7 +152,7 @@ io.on('connection', (socket) => {
     data = data || {};
     const g = games.get(data.pin);
     if (!g) return reply(cb, { error: 'Não encontramos um jogo com esse PIN.' });
-    reply(cb, g.join(socket, data.name));
+    reply(cb, g.join(socket, data.name, avatar.sanitize(data.avatar)));
   });
 
   socket.on('player:rejoin', (data, cb) => {
@@ -157,6 +168,12 @@ io.on('connection', (socket) => {
     reply(cb, g.answer(socket.data.playerId, data));
   });
 
+  socket.on('player:avatar', (data, cb) => {
+    const g = playerGame();
+    if (!g) return reply(cb, { error: 'Você não está em um jogo.' });
+    reply(cb, g.setAvatar(socket.data.playerId, avatar.sanitize(data)));
+  });
+
   socket.on('player:leave', () => {
     const g = playerGame();
     if (g) g.kick(socket.data.playerId);
@@ -168,8 +185,8 @@ io.on('connection', (socket) => {
   });
 });
 
-store
-  .init()
+avatar.ready
+  .then(() => store.init())
   .then((where) => server.listen(PORT, () => started(where)))
   .catch((e) => {
     console.error('\n  Não foi possível carregar os dados:', e.message);
