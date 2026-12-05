@@ -69,6 +69,17 @@
         s.tone(n[0] / 2, 0.45, 'sine', 0.08, n[1]);
       });
     },
+    /* Rufar de tambor que vai crescendo, por "ms" milissegundos. */
+    drumroll: function (ms) {
+      if (this.muted || !(ms > 0)) return;
+      var n = Math.floor(ms / 55);
+      for (var i = 0; i < n; i++) {
+        var k = i / n;
+        this.tone(70 + Math.random() * 25, 0.07, 'triangle', 0.05 + k * 0.12, i * 0.055);
+        if (i % 2) this.tone(180 + Math.random() * 40, 0.03, 'square', 0.01 + k * 0.02, i * 0.055);
+      }
+      this.tone(110, 0.5, 'sine', 0.2, n * 0.055);
+    },
     /* Música de fundo suave: arpejo em loop. */
     loop: function (kind) {
       this.stopLoop();

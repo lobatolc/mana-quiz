@@ -89,6 +89,7 @@
     if (key === shownKey) return; // reconexão: já está na tela
     shownKey = key;
     if (stopCountdown) { stopCountdown(); stopCountdown = null; }
+    clearFx();
     ({ lobby: renderLobby, intro: renderIntro, question: renderQuestion, result: renderResult, scoreboard: renderScoreboard, podium: renderPodium })[s.state]();
   });
 
@@ -279,35 +280,110 @@
     });
   }
 
-  /* ---------- Placar ---------- */
+  /* ---------- Animações: temporizadores cancelados quando a tela muda ---------- */
+  var fxTimers = [];
+  function fx(ms, fn) { fxTimers.push(setTimeout(fn, ms)); }
+  function clearFx() {
+    fxTimers.forEach(clearTimeout);
+    fxTimers = [];
+  }
+
+  /* Conta um número de "from" até "to" dentro do elemento. */
+  function countUp(el, from, to, ms) {
+    var start = performance.now();
+    (function tick(now) {
+      var t = Math.min(1, (now - start) / ms);
+      var ease = 1 - Math.pow(1 - t, 3);
+      el.textContent = fmt(Math.round(from + (to - from) * ease));
+      if (t < 1 && el.isConnected) requestAnimationFrame(tick);
+    })(start);
+  }
+
+  /* ---------- Placar: começa na ordem anterior e cada um desliza para a nova posição ---------- */
+  var ROW = 76; // altura da linha + espaço, em px
+
   function renderScoreboard() {
-    Sound.tone(523, 0.2, 'triangle', 0.1);
-    var rows = S.scoreboard.map(function (p, i) {
-      var up = p.prevRank - p.rank;
-      return '<div class="board-row' + (i === 0 ? ' first' : '') + '" style="animation-delay:' + i * 0.12 + 's"><span class="pos">' + p.rank + '</span>' +
-        Avatar.img(p.avatar, 'av-md') + '<span class="nm">' + esc(p.name) + '</span>' +
+    var list = S.scoreboard || [];
+    if (!list.length) {
+      screen.innerHTML = '<div class="stage-title">Placar</div><p class="waiting">Sem jogadores.</p>';
+      return;
+    }
+    screen.innerHTML = '<div class="stage-title">Placar</div><div class="board anim" id="board" style="height:' + 5 * ROW + 'px"></div>';
+    var board = $('#board');
+    var before = list.slice().sort(function (a, b) { return a.prevRank - b.prevRank || a.rank - b.rank; });
+    var els = {};
+    before.forEach(function (p, i) {
+      var el = document.createElement('div');
+      el.className = 'board-row abs' + (i === 0 ? ' first' : '');
+      el.innerHTML = '<span class="pos">' + (i + 1) + '</span>' + Avatar.img(p.avatar, 'av-md') +
+        '<span class="nm">' + esc(p.name) + '</span>' +
         (p.streak >= 3 ? '<span class="streak">🔥 ' + p.streak + '</span>' : '') +
-        (up > 0 ? '<span class="move">▲ ' + up + '</span>' : '') +
-        '<span>' + fmt(p.score) + '</span></div>';
-    }).join('');
-    screen.innerHTML = '<div class="stage-title">Placar</div><div class="board">' + (rows || '<p class="waiting">Sem jogadores.</p>') + '</div>';
+        '<span class="move"></span>' +
+        (p.lastPoints > 0 ? '<span class="gain">+' + fmt(p.lastPoints) + '</span>' : '') +
+        '<span class="sc">' + fmt(p.score - p.lastPoints) + '</span>';
+      place(el, i < 5 ? i : 5, i < 5);
+      board.appendChild(el);
+      els[p.id] = el;
+    });
+    Sound.tone(523, 0.2, 'triangle', 0.1);
+
+    // 1) mostra quanto cada um ganhou e soma os pontos
+    fx(900, function () {
+      before.forEach(function (p) {
+        var el = els[p.id];
+        el.classList.add('gained');
+        if (p.lastPoints > 0) countUp(el.querySelector('.sc'), p.score - p.lastPoints, p.score, 900);
+      });
+      if (before.some(function (p) { return p.lastPoints > 0; })) Sound.tone(880, 0.15, 'triangle', 0.08);
+    });
+
+    // 2) troca de posições
+    fx(2100, function () {
+      var moved = false;
+      list.forEach(function (p) {
+        var el = els[p.id];
+        var up = p.prevRank - p.rank;
+        el.querySelector('.pos').textContent = p.rank;
+        el.classList.toggle('first', p.rank === 1);
+        place(el, p.rank <= 5 ? p.rank - 1 : 5, p.rank <= 5);
+        if (up !== 0) moved = true;
+        if (up > 0 && p.rank <= 5) {
+          el.querySelector('.move').textContent = '▲ ' + up;
+          el.classList.add('rose');
+        }
+      });
+      if (moved) {
+        Sound.tone(392, 0.12, 'sine', 0.08);
+        Sound.tone(587, 0.18, 'sine', 0.08, 0.12);
+      }
+    });
+  }
+
+  function place(el, index, visible) {
+    el.style.transform = 'translateY(' + index * ROW + 'px)' + (visible ? '' : ' scale(0.9)');
+    el.style.opacity = visible ? 1 : 0;
   }
 
   /* ---------- Pódio ---------- */
   function renderPodium() {
     Sound.stopLoop();
     var p = S.podium || [];
+    var T = MQ.PODIUM_TIMES;
     var step = function (pl, n) {
-      if (!pl) return '<div class="step p' + n + '" style="visibility:hidden"><div class="block"></div></div>';
-      return '<div class="step p' + n + '">' + Avatar.img(pl.avatar, 'av-podium') + '<div class="who">' + esc(pl.name) + '</div><div class="pts">' + fmt(pl.score) + ' pts · ' + pl.correct + ' acertos</div><div class="block">' + n + '</div></div>';
+      if (!pl) return '<div class="pstep p' + n + ' empty"></div>';
+      return '<div class="pstep p' + n + '" id="step' + n + '">' +
+        '<div class="who-wrap">' + (n === 1 ? '<div class="rays"></div><div class="crown">👑</div>' : '') +
+        Avatar.img(pl.avatar, 'av-podium') + '</div>' +
+        '<div class="block"><div class="medal">' + n + '</div><div class="who">' + esc(pl.name) + '</div>' +
+        '<div class="pts"><b data-score="' + pl.score + '">0</b> pts</div><div class="acc">' + pl.correct + ' acerto' + (pl.correct === 1 ? '' : 's') + '</div></div></div>';
     };
     var rest = p.slice(3).map(function (pl) {
-      return '<div class="board-row" style="font-size:18px;padding:8px 16px"><span class="pos">' + pl.rank + '</span>' + Avatar.img(pl.avatar, 'av-sm') + '<span class="nm">' + esc(pl.name) + '</span><span>' + fmt(pl.score) + '</span></div>';
+      return '<div class="finalist"><span class="fpos">' + pl.rank + '</span>' + Avatar.img(pl.avatar, 'av-md') + '<span class="nm">' + esc(pl.name) + '</span><span class="fsc">' + fmt(pl.score) + '</span></div>';
     }).join('');
-    screen.innerHTML = '<div class="stage-title">🏆 Pódio</div>' +
-      '<div class="podium">' + step(p[1], 2) + step(p[0], 1) + step(p[2], 3) + '</div>' +
-      (rest ? '<div class="board" style="margin-top:16px;max-width:520px">' + rest + '</div>' : '') +
-      '<div class="row" style="justify-content:center;margin-top:16px">' +
+    screen.innerHTML = '<div class="stage-title podium-title" id="ptitle">🥁 E os melhores foram…</div>' +
+      '<div class="podium2">' + step(p[1], 2) + step(p[0], 1) + step(p[2], 3) + '</div>' +
+      (rest ? '<div class="finalists" id="finalists"><div class="ftitle">Finalistas</div><div class="flist">' + rest + '</div></div>' : '') +
+      '<div class="row podium-actions" id="pactions">' +
       (S.reportId ? '<a class="btn light" href="/admin#report/' + S.reportId + '" target="_blank">📊 Ver relatório</a>' : '') +
       '<button class="btn gold" id="close-game">Fechar jogo</button></div>';
     $('#close-game').addEventListener('click', function () {
@@ -315,6 +391,33 @@
       sessionStorage.removeItem('mq-host-' + S.pin);
       location.href = '/admin';
     });
-    setTimeout(function () { Sound.fanfare(); U.confetti(7000); }, 2600);
+
+    function reveal(n) {
+      var el = $('#step' + n);
+      if (!el) return;
+      el.classList.add('show');
+      var b = el.querySelector('[data-score]');
+      fx(500, function () { countUp(b, 0, Number(b.dataset.score), 1100); });
+    }
+
+    Sound.drumroll(T.third - 200);
+    fx(T.third, function () { reveal(3); Sound.pop(); });
+    fx(T.second, function () { reveal(2); Sound.pop(); });
+    fx(T.second + 1200, function () {
+      if (!p[0]) return;
+      $('#ptitle').textContent = '🥁 E o grande campeão é…';
+      Sound.drumroll(T.first - T.second - 1300);
+    });
+    fx(T.first, function () {
+      reveal(1);
+      $('#ptitle').textContent = '🏆 Pódio';
+      Sound.fanfare();
+      U.confetti(9000);
+    });
+    fx(T.rest, function () {
+      var f = $('#finalists');
+      if (f) f.classList.add('show');
+      $('#pactions').classList.add('show');
+    });
   }
 })();

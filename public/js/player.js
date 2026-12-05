@@ -274,9 +274,24 @@
 
   function renderFinal() {
     var f = S.final;
-    var big = f.rank === 1 ? '🏆 Campeão!' : f.rank <= 3 ? '🥇 Você está no pódio!' : 'Fim de jogo!';
-    if (f.rank <= 3) setTimeout(function () { U.confetti(5000); Sound.fanfare(); }, 2600);
-    screen.innerHTML = '<div class="center">' + Avatar.img(S.avatar, 'av-xl') + '<p class="msg-big">' + big + '</p>' +
+    var T = MQ.PODIUM_TIMES;
+    var at = f.rank === 1 ? T.first : f.rank === 2 ? T.second : f.rank === 3 ? T.third : T.rest;
+    // suspense: mesma hora em que o telão revela esta posição
+    screen.innerHTML = '<div class="center"><div class="drum">🥁</div><p class="msg-big">Olhe para o telão!</p><p class="msg">Revelando o pódio…</p></div>';
+    var timer = setTimeout(showFinal, at);
+    stopCountdown = function () { clearTimeout(timer); };
+  }
+
+  function showFinal() {
+    var f = S.final;
+    var medal = ['', '🥇', '🥈', '🥉'][f.rank] || '';
+    var big = f.rank === 1 ? '🏆 Campeão!' : f.rank <= 3 ? medal + ' Você está no pódio!' : 'Fim de jogo!';
+    if (f.rank <= 3) {
+      U.confetti(f.rank === 1 ? 7000 : 4000);
+      if (f.rank === 1) Sound.fanfare(); else Sound.good();
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80, 60, 200]);
+    }
+    screen.innerHTML = '<div class="center final-reveal">' + Avatar.img(S.avatar, 'av-xl') + '<p class="msg-big">' + big + '</p>' +
       '<p class="msg">Você terminou em <b>' + ordinal(f.rank) + '</b> de ' + f.players + ' com <b>' + fmt(S.score) + '</b> pontos e ' + f.correct + ' acerto' + (f.correct === 1 ? '' : 's') + '.</p>' +
       '<button class="btn gold" id="again" style="margin-top:20px">Entrar em outro jogo</button></div>';
     $('#again').addEventListener('click', function () { saveSession(null); showPin(); });

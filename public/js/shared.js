@@ -149,7 +149,11 @@
       .trim();
   }
 
+  /* Momentos (ms) da revelação do pódio, iguais no telão e no celular. */
+  var PODIUM_TIMES = { third: 2400, second: 4200, first: 8000, rest: 9800 };
+
   var api = {
+    PODIUM_TIMES: PODIUM_TIMES,
     TYPES: TYPES,
     TIMES: TIMES,
     POINTS: POINTS,
