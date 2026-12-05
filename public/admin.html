@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Painel · Maná Quiz</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23f2b134'/><text x='50' y='70' font-size='60' text-anchor='middle' font-family='Arial' font-weight='900' fill='%231b2440'>M</text></svg>">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="admin">
+  <header class="admin-top">
+    <a class="logo" href="/admin"><span class="mark">M</span> Maná Quiz</a>
+    <nav id="nav" hidden>
+      <button data-nav="list">Meus quizzes</button>
+      <button data-nav="reports">Relatórios</button>
+    </nav>
+    <span class="spacer"></span>
+    <a class="btn light sm" href="/" target="_blank">Tela do jogador ↗</a>
+    <button class="btn light sm" id="logout" hidden>Sair</button>
+  </header>
+  <main id="app"></main>
+
+  <input type="file" id="file-json" accept=".json,application/json" hidden>
+  <input type="file" id="file-img" accept="image/*" hidden>
+
+  <script src="/js/shared.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

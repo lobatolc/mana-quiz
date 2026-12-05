@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Telão · Maná Quiz</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23f2b134'/><text x='50' y='70' font-size='60' text-anchor='middle' font-family='Arial' font-weight='900' fill='%231b2440'>M</text></svg>">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="stage">
+    <div class="topbar">
+      <span class="logo"><span class="mark">M</span><span id="title">Maná Quiz</span></span>
+      <span class="pill" id="progress" hidden></span>
+      <span class="spacer"></span>
+      <button class="btn light sm" id="mute" title="Som">🔊</button>
+      <button class="btn light sm" id="fs" title="Tela cheia">⛶</button>
+      <button class="btn light sm" id="finish" hidden>Encerrar</button>
+      <button class="btn gold" id="next" hidden>Começar ▶</button>
+    </div>
+    <div class="screen" id="screen">
+      <div class="center"><p class="msg-big">Conectando…</p></div>
+    </div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/shared.js"></script>
+  <script src="/js/common.js"></script>
+  <script src="/js/host.js"></script>
+</body>
+</html>
